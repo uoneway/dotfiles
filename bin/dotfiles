@@ -150,7 +150,8 @@ cmd_apply() {
         bash "$SCRIPTS/link-shell.sh" zsh || rc=1
         python3 "$SCRIPTS/terminal-config.py" apply || rc=1 ;;
       claude|codex|gemini)
-        bash "$SCRIPTS/link-tool.sh" "$c" "$mode" || rc=1 ;;
+        bash "$SCRIPTS/link-tool.sh" "$c" "$mode" || rc=1
+        if [ "$c" = claude ]; then bash "$SCRIPTS/install-claude-plugins.sh"; fi ;;
       *)
         echo "  [warn] unknown component: $c" ;;
     esac
