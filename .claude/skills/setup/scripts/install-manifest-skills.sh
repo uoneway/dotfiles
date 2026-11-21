@@ -15,6 +15,8 @@ fi
 # 소싱되지 않아 PATH에 안 잡힌다 — nvm이 있으면 명시적으로 로드한다.
 export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
 [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh" >/dev/null 2>&1
+# node를 ~/.local/bin에 둔 머신도 같은 이유로 비대화형 셸에서 npx를 못 찾는다.
+case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) PATH="$HOME/.local/bin:$PATH" ;; esac
 
 if ! command -v npx >/dev/null 2>&1; then
   echo "  [warn] npx not found — third-party skills skipped"
