@@ -1,68 +1,57 @@
 # Vision
 
-Direction and principles for this agent setup: the global instructions, the skills, and the workflow shared by Claude Code and Codex. Use it to decide what to add, change, or remove. It is a judgment aid, not a rulebook: when a principle and an observed result disagree, trust the result and update this file.
+이 레포의 방향과 원칙을 적은 문서다. 이 레포는 AI 코딩 도구(Claude Code, Codex CLI)와 셸 설정을 한 곳에서 관리해 여러 머신에 배포하는 프레임워크이고, 그 위에서 두 도구가 함께 쓰는 에이전트 구성(전역 AGENTS.md, 스킬, 워크플로우)을 가꾼다. 설정을 관리하고 배포하는 방식이나 에이전트 구성에서 무엇을 더하고 바꾸고 뺄지 정할 때 쓴다. 판단을 돕는 문서이지 규칙집은 아니다. 원칙과 실제로 관찰한 결과가 어긋나면 결과를 믿고 이 문서를 고친다.
 
-Last reviewed: 2026-11-20, against the sources listed at the end and an independent review by GPT-6.2 Astra.
+마지막 검토: 2026-11-20에 에이전트 구성의 원칙을 끝에 적은 출처와 GPT-6.2 Astra의 독립 검토에 대조했다. 2026-12-04에 사람이 읽는 한국어 문서로 옮겼고, 2026-12-06에 설정 관리의 방향과 원칙을 더해 레포 전체를 다루게 했다.
 
-## Direction
+## 방향
 
-The models now plan, test, and finish work on their own. The setup's job is to give them what they cannot infer and to check what they produce. It should get smaller as the models improve.
+설정 관리 쪽에서는, 의도를 한 곳에서 한 번 고치면 모든 머신에 같은 의도가 적용되고 각 머신의 상태는 그대로 남아야 한다. 도구마다 설정을 찾는 위치가 다르고 셸 설정은 머신과 OS마다 조금씩 달라서, 따로 관리하면 같은 내용을 여러 번 고치게 된다.
 
-## Principles
+에이전트 구성 쪽에서는, 이제 모델이 스스로 계획하고 시험하고 일을 끝낸다. 이 구성이 할 일은 모델이 추론할 수 없는 것을 알려 주고, 모델이 만든 결과를 확인하는 것이다. 모델이 나아질수록 구성은 작아져야 한다.
 
-### Instructions
+## 설정 관리와 배포의 원칙
 
-1. **Write only what the model cannot know.** Intent, boundaries, quality bar, environment facts, and the reasons behind them. Leave routine decisions about how to do the work to the model.
-2. **State the outcome and how it will be judged.** Say what done looks like and what the user will look for in review. Keep numbered steps only where one order is safe.
-3. **Plain voice, with reasons.** No emphasis markers. A prohibition carries its scope, its reason, and its exceptions, because an unqualified "never" is applied everywhere.
-4. **Every rule must earn its place.** A rule stays if removing it would change behaviour. Add a rule after a failure is seen more than once, or once when the failure is costly, and fix a recurring failure at its source: a check, a lint rule, or the skill that caused it.
-5. **Instructions are per-model artifacts.** Re-audit them at each model release. A workaround for one model becomes a defect on the next.
-6. **Always-loaded text is expensive.** Global and repository instruction files stay short and point to other documents by when they apply. A skill description says what the skill does and when to use it, key use first.
-7. **One source directory serves both tools.** Describe capabilities, not tool names. The user's instructions outrank any skill.
+1. **설정은 한 곳에 두고 각 도구가 찾는 위치에 연결한다.** 설정을 `config/` 한 폴더에 모으고, AGENTS.md와 스킬과 셸 설정은 각 도구가 읽는 위치에 연결한다. 머신마다 무엇을 설치하고 적용할지는 `config/machines.toml`에 적는다.
+2. **의도는 동기화하고 머신 상태는 로컬에 둔다.** 의도는 취향과 정책이고, 머신 상태는 실행 기록, 인증 정보, 머신별 경로다. 도구가 실행 중에 머신 상태를 써 넣는 파일(settings.json, config.toml)은 연결하지 않고 병합한다. 관리하는 base 키만 바꾸고 나머지는 남긴다. 비밀값과 머신별 셸 설정은 동기화하지 않는 로컬 파일에 둔다.
+3. **프레임워크와 개인 설정을 나눈다.** 프레임워크(`bin/dotfiles`, 공용 앱 목록, 템플릿)는 공개 레포에, 개인 설정은 별도의 비공개 레포(`config/`)에 둔다.
+4. **커밋된 것만 배포한다.** 각 머신은 git으로 변경을 받아 적용하고 확인한다. 그래서 커밋하지 않은 변경은 배포되지 않는다.
+5. **다른 머신의 변경을 덮어쓰지 않는다.** 원격 머신에 커밋하지 않은 변경이 있으면 건너뛰고 보고하며, `--force` 없이는 덮어쓰지 않는다. 같은 이유로 배포 상태 확인(`dotfiles status`)은 판단만 하고 고치지 않는다.
+6. **도구는 최신 버전에 맞춘다.** Claude Code와 Codex CLI는 쓸 때마다 갱신된다. 설정은 최신 버전에 맞춰 쓰고, 옛 버전을 위한 우회책은 필요가 확인됐을 때만 더한다.
 
-### Autonomy and stopping
+## 에이전트 구성의 원칙
 
-8. **Stop only at real decisions.** Ask about goals, preferences, and actions that are hard to undo or that send or change something outside the machine. Name the steps that need no approval. Stop-for-review language and piled-up cautions cause early stops.
-9. **Finish what was asked.** Work through ordinary obstacles. Report deliberate blockers and leave them alone.
+### 에이전트에게 주는 글
 
-### Delegation
+7. **모델이 알 수 없는 것만 쓴다.** 의도, 경계, 품질 기준, 환경에 관한 사실, 그리고 그 이유를 쓴다. 일을 어떻게 할지에 관한 일상적인 결정은 모델에게 맡긴다.
+8. **결과와 그 결과를 판단할 기준을 쓴다.** 무엇이 끝난 상태인지, 사용자가 검토할 때 무엇을 볼지 쓴다. 번호 붙인 절차는 순서가 하나뿐일 때만 둔다.
+9. **담담하게 쓰고 이유를 붙인다.** 강조 표시를 쓰지 않는다. 금지에는 범위와 이유와 예외를 함께 적는다. 조건 없는 "절대 하지 마라"는 모든 곳에 적용되기 때문이다.
+10. **규칙마다 있을 이유가 있어야 한다.** 지웠을 때 행동이 달라지는 규칙만 남긴다. 같은 실패를 두 번 이상 보았거나, 한 번이라도 비용이 큰 실패를 보았을 때 규칙을 더한다. 되풀이되는 실패는 원인이 있는 곳에서 고친다. 검사, lint 규칙, 또는 그 실패를 낳은 스킬이다.
+11. **에이전트에게 주는 글은 모델마다 다시 맞춘다.** 새 모델이 나올 때마다 다시 점검한다. 한 모델을 위한 우회책은 다음 모델에서 결함이 된다.
+12. **항상 읽히는 글은 비싸다.** 전역 AGENTS.md와 레포의 AGENTS.md는 짧게 두고, 다른 문서는 언제 읽을지와 함께 가리키기만 한다. 스킬 설명은 스킬이 하는 일과 쓸 때를 적되, 가장 흔한 쓰임을 먼저 쓴다.
+13. **원본 폴더 하나를 두 도구가 함께 쓴다.** 도구 이름 대신 기능으로 쓴다.
 
-10. **Delegate for a reason.** Independent work in parallel, verbose reading that would fill the main context, or a reader that must not share the author's context. Say when delegation applies; a standing "delegate if you can" costs more than it returns.
-11. **Brief a subagent like a ticket.** What is wrong, what done looks like, and how to prove it.
+### 멈춤, 위임, 확인
 
-### Verification
+14. **진짜 결정에서만 멈춘다.** 목표, 취향, 되돌리기 어려운 행동, 머신 밖으로 무언가를 보내거나 바꾸는 행동만 묻는다. 승인이 필요 없는 단계는 그렇다고 밝혀 둔다. "검토를 위해 멈춰라" 같은 문구와 쌓인 주의 사항은 일을 일찍 멈추게 한다.
+15. **이유가 있을 때 위임한다.** 독립적인 일을 나란히 할 때, 긴 읽기가 메인 맥락을 채울 때, 작성자의 맥락을 공유하지 않는 독자가 필요할 때다. 위임할 상황을 구체적으로 적는다. 늘 "가능하면 위임하라"고 두면 얻는 것보다 드는 비용이 크다.
+16. **실행할 수 있는 검사가 있어야 위임이 안전하다.** 시험하라는 문구보다 검사와 상태를 들여다볼 방법에 공을 들인다. 실제 흐름을 거치는 검사를 고른다.
 
-12. **A runnable check is what makes delegation safe.** Invest in checks and in ways to inspect state rather than in instructions to test. Prefer checks that exercise the real flow.
-13. **A change to what the user sees or does is checked in the running interface.** Drive the real flow and look at the result; passing tests do not show that the interface works. Use the tool that fits the surface: browser automation for web, a simulator for mobile, computer use for a desktop app. Keep the steps to start and drive the app in the repository, so the check is cheap to repeat.
-14. **Scale the check to the risk, then stop.** Evidence is the output of a check, not a statement that it passed. A fresh-context review of a diff is useful; stacked confirmation passes are not.
-15. **Say what is unverified.** A source that could not be read or a check that could not be run is reported as that, never as an empty or passing result.
+### 구성의 범위
 
-### Reporting
+17. **스킬은 적게, 스킬마다 일 하나.** 스킬은 모델이 이미 잘하지 못하는 반복 절차나 분야 참고 자료가 있을 때만 둔다. 남이 만든 스킬은 그대로 맞을 때만 고치지 않고 설치한다. 맞지 않으면 쓸모 있는 부분을 자작 스킬에 옮겨 쓴다.
+18. **행동으로 판단한다.** 구성을 바꾸면 대표적인 요청 몇 개를 두 도구에서 돌려 보고, 무슨 일이 일어났는지 비교해 확인한다. 어떤 스킬이 불렸는지, 파일을 썼는지, 에이전트가 어디서 멈췄는지, 사용자가 무엇을 다시 요청해야 했는지를 본다. 다른 모델이나 다른 사람의 작업에서 잰 수치는 시도해 볼 이유일 뿐, 여기서 통한다는 증거가 아니다.
 
-16. **Write for a reader with no context.** Decision or outcome first. Each claim that could change the decision says how it was established. State a claim with its evidence and its uncertainty.
-17. **Name things exactly.** One word for one thing, no labels invented during the work, no pronoun that could point to two things.
+## 이 문서를 쓰는 법
 
-### Documents and code
+설정을 관리하고 배포하는 방식을 바꾸거나, 스킬이나 AGENTS.md를 더하거나 검토할 때 이 원칙에 비추어 본다. 세션이 잘못되면 먼저 작업을 되살린다. 그다음, 구성이 실패의 원인이라는 증거가 있을 때 구성을 고친다.
 
-18. **A document has a primary reader.** Agent-facing documents (instruction files, skills, references) are in English, compressed, and describe only the current state. Human-facing documents (README, guides, reports) are in the user's language and are written to be read and edited by people.
-19. **Do not store what can be re-read.** State lives in code, git, and trackers. A document for a person is written when it is asked for or is the deliverable. Decisions are the exception that is always worth writing: what was decided, why, and what was rejected, because no source shows a reason. Any other document for agents is written only when it saves a later agent clearly more than reading those sources would cost. Notes go stale, so check them against their source.
-20. **Agents maintain the code; people review intent.** Structure code for an agent maintainer: searchable names, behaviour concentrated behind small interfaces, constraints enforced by checks instead of prose. Keep each change reviewable by a person at the level of what it is for.
+## 출처
 
-### Scope of the setup
+에이전트 구성의 원칙(7~18번)의 출처이며, 2026-11-19와 2026-11-20에 확인했다. 작업 노트의 인용은 요약하는 가져오기 도구를 거쳤으므로, 문구를 인용하기 전에 출처를 다시 읽는다.
 
-21. **Few skills, each with one job.** A skill exists for a repeated procedure or domain reference that the model does not already handle well. A third-party skill is installed unmodified only when it fits as it is; otherwise its useful parts are written into an own skill.
-22. **Judge by behaviour.** A change to the setup is confirmed by running a few representative requests in both tools and comparing what happened: which skill loaded, whether a file was written, where the agent stopped, and what the user had to ask for again. Figures measured on another model or another person's tasks are a reason to try something, not proof that it works here.
-
-## Using this file
-
-When adding or reviewing a skill or instruction, check it against these principles. When a session goes wrong, recover the task first; then change the setup if the evidence shows the setup caused the failure.
-
-## Sources
-
-Observed 2026-11-19 and 2026-11-20. Quotations in the working notes passed through a summarizing fetch tool, so re-read a source before citing its wording.
-
-- Anthropic prompting guides for Claude Fable 5.2 and Claude Opus 5.5; Agent Skills best practices; Claude Code skills and memory documentation (platform.claude.com/docs, code.claude.com/docs).
-- Claude Code prompt-audit guide and the Claude Fable 5.2 migration notes bundled with Claude Code.
-- claude.dev blog, September to November 2026: verification, code review, agent automations, Claude Code in the cloud, choosing a model, multi-agent teams. Anthropic research: the components of agent memory; redesigning source control.
-- OpenAI guides "Using GPT-6.2" and "Prompting GPT-6.2 in Codex"; Codex documentation on AGENTS.md, skills, and subagents (developers.openai.com, learn.chatgpt.com).
-- OpenAI developer blog, July to November 2026: rethinking skills and prompts for GPT-6 Astra; custom code review rules for Codex; maintaining software with the GPT-6 family; automating repetitive work with Codex.
+- Anthropic의 Claude Fable 5.2와 Claude Opus 5.5 프롬프트 가이드, Agent Skills best practices, Claude Code의 스킬과 메모리 문서(platform.claude.com/docs, code.claude.com/docs)
+- Claude Code에 들어 있는 프롬프트 점검 가이드와 Claude Fable 5.2 이전 노트
+- claude.dev 블로그(2026년 9~11월): 확인, 코드 리뷰, 에이전트 자동화, 클라우드의 Claude Code, 모델 고르기, 멀티 에이전트 팀. Anthropic 연구: 에이전트 메모리의 구성 요소, 소스 관리의 재설계
+- OpenAI 가이드 "Using GPT-6.2"와 "Prompting GPT-6.2 in Codex", Codex의 AGENTS.md·스킬·서브에이전트 문서(developers.openai.com, learn.chatgpt.com)
+- OpenAI 개발자 블로그(2026년 7~11월): GPT-6 Astra를 위한 스킬과 프롬프트 재검토, Codex의 코드 리뷰 규칙 맞춤, GPT-6 계열로 소프트웨어 유지하기, Codex로 반복 작업 자동화하기
