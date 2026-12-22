@@ -192,7 +192,7 @@ What link-tool.sh does:
 bash .claude/skills/setup/scripts/install-manifest-skills.sh
 ```
 
-Installs the skills declared in `config/ai/skills-manifest.toml` into `~/.agents/skills/` with `npx skills`.
+Installs the skills declared in `config/ai/skills-manifest.toml` into `~/.agents/skills/` directly from each GitHub repository’s default branch.
 Requires network — if it fails, continue and rerun it later.
 
 Check each script's output to determine success/failure.

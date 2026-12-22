@@ -303,12 +303,13 @@ Claude Fable 5.2, Claude Opus 5.5, GPT-6.2의 공식 프롬프트 가이드와 �
 
 ### Matt 스킬은 플러그인이 아니라 매니페스트로 설치한다
 
-- **결정**: `config/ai/skills-manifest.toml`에 6개를 선언하고 `npx skills`로 Claude Code와 Codex에 함께 설치한다. Claude 플러그인 `mattpocock-skills`는 끈다.
+- **결정**: `config/ai/skills-manifest.toml`에 쓸 스킬을 선언한다. `dotfiles apply`는 Matt Pocock의 GitHub 저장소 기본 브랜치를 직접 가져와 Claude Code와 Codex에 함께 설치한다. Claude 플러그인 `mattpocock-skills`는 끈다.
 - **이유**:
   - Claude 플러그인은 스킬 27개를 통째로만 켜고 끌 수 있다.
   - `skillOverrides`는 플러그인 스킬에 적용되지 않는다(Claude Code 문서: "Overrides don't apply to plugin skills").
   - 두 도구가 같은 방식으로 같은 스킬을 받고, 매니페스트에서 빠진 스킬은 설치 스크립트가 지운다.
-- **기각한 대안**: 6개를 `config/ai/skills/`로 복사해 자작으로 관리하는 방식. 내용을 고칠 수 있지만 자주 바뀌는 업스트림을 직접 따라가야 한다. 지금은 고칠 것이 없다.
+  - GitHub에서 직접 가져오면 적용할 때마다 새 버전을 확인하면서도 설치기에 별도의 npm 패키지 실행 권한을 주지 않아도 된다.
+- **기각한 대안**: 스킬을 `config/ai/skills/`로 복사해 관리하면 내용을 직접 고칠 수 있지만, 원본의 변경을 받으려면 사본을 갱신해 커밋해야 한다.
 - **다시 볼 조건**: 스킬 내용을 고치고 싶거나 업스트림 변경이 마음에 들지 않으면, 그 스킬만 복사해 자작으로 돌린다.
 
 ### `skillOverrides`는 비우고 한 줄만 둔다

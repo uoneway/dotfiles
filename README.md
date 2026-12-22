@@ -9,7 +9,7 @@ AI 코딩 도구마다 글로벌 인스트럭션을 찾는 위치가 다릅니�
 이 프로젝트는 **모든 설정을 `config/` 한 폴더에 모으고, 각 도구의 원래 위치에 연결**합니다:
 
 - **인스트럭션 (AGENTS.md)** — 공통 파일을 모든 도구에 공유하고, 지정된 머신에서만 추가 파일을 합침
-- **스킬 (SKILL.md)** — 공용 스킬은 한 벌만 두고 per-skill 심링크로 각 도구에 배포. 서드파티 스킬은 manifest 선언 + `npx skills`로 설치
+- **스킬 (SKILL.md)** — 공용 스킬은 한 벌만 두고 per-skill 심링크로 각 도구에 배포. 서드파티 스킬은 매니페스트에 선언하고 GitHub에서 직접 설치
 - **설정 (settings.json / config.toml)** — 심링크가 아닌 **병합**: 도구가 런타임에 머신 상태를 쓰는 파일이라, 내가 관리하는 base 키만 교체하고 나머지는 보존
 - **셸 (zshrc)** — feature-detection(guard) 기반 공통 설정 + OS 자동 선택 파일 + 지정된 머신의 추가 파일 + 로컬 레이어(local.zsh/secrets.zsh, 동기화 제외)
 
@@ -76,7 +76,7 @@ Claude Code는 2.1.277 이상이어야 `AGENTS.md`를 직접 읽는다. `~/AGENT
 | `rules/` (실행 정책) | ✅ | 심링크 |
 | `config.toml` 중 `[hooks]` 이벤트 키 (`Stop` 등) | ✅ | base 병합. 명령은 `~/.agents/hooks/`의 공유 스크립트를 참조. 새 훅은 머신마다 `/hooks`에서 한 번 신뢰해야 실행 |
 | `~/.agents/skills/` (자작 스킬) | ✅ | per-skill 심링크 (공용 `ai/skills/` + Codex 전용). Codex의 user-level 스킬 경로이며, 예전 `~/.codex/skills`에 남은 config 스킬은 apply가 정리 |
-| `~/.agents/skills/` (서드파티 스킬) | ✅ | `skills-manifest.toml` 선언 → `npx skills`가 설치·갱신. 자작 스킬 심링크와 같은 디렉토리에 공존 |
+| `~/.agents/skills/` (서드파티 스킬) | ✅ | `skills-manifest.toml` 선언 → `dotfiles apply`가 GitHub 기본 브랜치에서 설치·갱신. 자작 스킬 심링크와 같은 디렉토리에 공존 |
 | 내장 스킬 끄기 | ✅ | `config/ai/codex/disabled-system-skills`에 적은 이름을 `config.toml`의 `[[skills.config]] enabled = false`로 보장 (경로가 머신마다 달라 base 병합 대신 apply가 추가) |
 | `prompts/` (커스텀 프롬프트) | ✅* | config에 두면 자동 링크 (현재 미사용) |
 | `config.toml` 중 `[projects]` (신뢰 목록) | ❌ | 머신별 상태 — 머신마다 존재하는 프로젝트가 다름 |
@@ -156,7 +156,7 @@ dotfiles/                              # public: 프레임워크
 │   │   ├── AGENTS.md                  #   공유 인스트럭션 → 모든 도구
 │   │   ├── agents-additions/          #   machines.toml에서 선택하는 추가 인스트럭션
 │   │   ├── skills/                    #   공용 자작 스킬 → 모든 도구
-│   │   ├── skills-manifest.toml       #   서드파티 스킬 선언 (npx skills)
+│   │   ├── skills-manifest.toml       #   서드파티 스킬 선언 (GitHub)
 │   │   ├── claude/
 │   │   │   ├── settings.base.json     #   → ~/.claude/settings.json 에 병합
 │   │   │   ├── skills/                #   Claude 전용 (서브에이전트 의존)
